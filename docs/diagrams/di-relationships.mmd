@@ -1,0 +1,51 @@
+# Dependency Injection Relationships
+
+```mermaid
+graph TD
+    DI["DI Container<br/>(host — Program.cs:6)"]
+
+    subgraph Services["Service Layer (all singletons — Program.cs:11-13)"]
+        ESvc["EmployeeService<br/>CRUD + JSON I/O"]
+        PSvc["PayrollService<br/>Stateless payroll calc"]
+        TSvc["TimeTrackingService<br/>Add + query time entries"]
+    end
+
+    subgraph Controllers["API Controllers<br/>(NOT mapped in pipeline)"]
+        EmpCtrl["EmployeeController<br/>/api/Employee"]
+        RptCtrl["ReportController<br/>/api/Report"]
+    end
+
+    subgraph PageModels["Razor Page Models"]
+        IM["IndexModel<br/>/Employees/Index"]
+        CM["CreateModel<br/>/Employees/Create"]
+        EM["EditModel<br/>/Employees/Edit"]
+        DM["DetailsModel<br/>/Employees/Details"]
+        DT["DeleteModel<br/>/Employees/Delete"]
+        PM["PayrollModel<br/>/Reports/Payroll"]
+        TM["TimeTrackingModel<br/>/Reports/TimeTracking"]
+    end
+
+    DI --> ESvc
+    DI --> PSvc
+    DI --> TSvc
+
+    EmpCtrl --> ESvc
+    RptCtrl --> ESvc
+    RptCtrl --> PSvc
+    RptCtrl --> TSvc
+
+    IM --> ESvc
+    CM --> ESvc
+    EM --> ESvc
+    DM --> ESvc
+    DT --> ESvc
+    PM --> ESvc
+    PM --> PSvc
+    TM --> ESvc
+    TM --> TSvc
+
+    note for DI "Program.cs:11-13<br/>AddSingleton for all three services"
+    note for EmpCtrl "Controllers/EmployeeController.cs<br/>Receives EmployeeService only"
+    note for RptCtrl "Controllers/ReportController.cs<br/>Receives all three services"
+    note for PageModels "All injected via<br/>constructor injection"
+```

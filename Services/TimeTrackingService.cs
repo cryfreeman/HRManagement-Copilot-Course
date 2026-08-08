@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json;
 
 public class TimeTrackingService
@@ -40,19 +41,6 @@ public class TimeTrackingService
 
     public IEnumerable<TimeEntry> GetTimeEntries(int employeeId)
     {
-        List<TimeEntry> result = new List<TimeEntry>();
-        foreach (var entry in timeEntries)
-        {
-            if (entry.EmployeeId == employeeId)
-            {
-                result.Add(entry);
-            }
-        }
-        List<TimeEntry> finalResult = new List<TimeEntry>();
-        foreach (var entry in result)
-        {
-            finalResult.Add(entry);
-        }
-        return finalResult;
+        return timeEntries.Where(e => e.EmployeeId == employeeId).ToList();
     }
 }

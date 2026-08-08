@@ -1,0 +1,46 @@
+# Employee Creation Sequence
+
+Traces a POST to `/Employees/Create` from form submission through validation, service logic, ID assignment, and JSON persistence.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant V as Create.cshtml<br/>(Pages/Employees/Create.cshtml)
+    participant M as CreateModel<br/>(Pages/Employees/Create.cshtml.cs)
+    participant ES as EmployeeService<br/>(Services/EmployeeService.cs)
+    participant F as employees.json<br/>(Data/employees.json)
+
+    rect rgba(200,220,255,0.3)
+        note over B,V: Step 1 — GET /Employees/Create
+        B->>M: GET /Employees/Create
+        M-->>V: render empty form
+        V-->>B: HTML form
+    end
+
+    rect rgba(200,255,220,0.3)
+        note over B,F: Step 2-7 — POST /Employees/Create
+        B->>M: POST /Employees/Create (form data)
+        M->>M: Model binding<br/>(BindProperty Employee, line 17)
+        M->>M: Validation<br/>(ModelState.IsValid, line 21)
+        alt ModelState is valid
+            M->>ES: AddEmployee(employee)
+            ES->>ES: Assign Id = Count + 1 (line 50)
+            ES->>ES: employees.Add(employee) (line 51)
+            ES->>ES: SaveEmployeesToFile() (line 52)
+            ES->>F: Serialize + WriteAllText<br/>(SaveEmployeesToFile, lines 33-35)
+            F-->>ES: written
+            ES-->>M: return
+            M->>B: RedirectToPage("Index") (line 27)
+            B->>M: GET /Employees/Index
+            M->>ES: GetEmployees()
+            ES->>F: ReadAllText
+            F-->>ES: List<Employee>
+            ES-->>M: List<Employee>
+            M-->>V: render Index.cshtml<br/>(updated table)
+            V-->>B: HTML page
+        else ModelState is invalid
+            M-->>V: re-render form with errors
+            V-->>B: HTML page with validation messages
+        end
+    end
+```

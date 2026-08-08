@@ -2,6 +2,7 @@ public class PayrollService
 {
     public Payroll CalculatePayroll(Employee employee)
     {
+        if (employee == null) throw new ArgumentNullException(nameof(employee));
         var payroll = new Payroll
         {
             EmployeeId = employee.Id,

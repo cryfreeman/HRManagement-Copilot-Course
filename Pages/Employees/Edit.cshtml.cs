@@ -5,36 +5,36 @@ using HRManagement.Services;
 namespace HRManagement.Pages.Employees
 {
     public class EditModel : PageModel
-    {
+     {
         private readonly EmployeeService _employeeService;
 
         public EditModel(EmployeeService employeeService)
-        {
-            _employeeService = employeeService;
-        }
+         {
+             _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
+         }
 
-        [BindProperty]
+         [BindProperty]
         public Employee Employee { get; set; }
 
         public IActionResult OnGet(int id)
-        {
-            Employee = _employeeService.GetEmployee(id);
-            if (Employee == null)
-            {
+         {
+            if (!_employeeService.TryGetEmployee(id, out Employee? employee))
+              {
                 return NotFound();
-            }
+              }
+            Employee = employee;
             return Page();
-        }
+         }
 
         public IActionResult OnPost()
-        {
+         {
             if (!ModelState.IsValid)
-            {
+             {
                 return Page();
-            }
+             }
 
-            _employeeService.UpdateEmployee(Employee);
+             _employeeService.UpdateEmployee(Employee);
             return RedirectToPage("Index");
-        }
-    }
+         }
+     }
 }

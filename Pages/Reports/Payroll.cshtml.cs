@@ -11,8 +11,8 @@ namespace HRManagement.Pages.Reports
 
         public PayrollModel(PayrollService payrollService, EmployeeService employeeService)
         {
-            _payrollService = payrollService;
-            _employeeService = employeeService;
+            _payrollService = payrollService ?? throw new ArgumentNullException(nameof(payrollService));
+            _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
         }
 
         public Payroll Payroll { get; set; }

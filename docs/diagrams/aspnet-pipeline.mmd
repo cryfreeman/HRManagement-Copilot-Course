@@ -1,0 +1,49 @@
+# ASP.NET Core Request Pipeline
+
+Diagram of the middleware pipeline configured in `Program.cs`, showing the order of middleware components and where Razor Pages and API controllers are (or are not) mapped.
+
+```mermaid
+graph LR
+    Req["HTTP Request"]
+
+    subgraph Middleware["Middleware Pipeline<br/>Program.cs:17-31"]
+        EH["UseExceptionHandler<br/>/Error<br/>!IsDevelopment"]
+        HSTS["UseHsts<br/>!IsDevelopment"]
+        HTTPS["UseHttpsRedirection"]
+        Static["UseStaticFiles<br/>~/lib/bootstrap,<br/>~/css/site.css"]
+        Route["UseRouting"]
+        Auth["UseAuthorization<br/>no auth scheme<br/>configured"]
+    end
+
+    subgraph Endpoints["Endpoint Mapping"]
+        Razor["MapRazorPages<br/>Program.cs:31"]
+        API["MapControllers<br/>NOT CALLED"]
+    end
+
+    subgraph Responses["Responses"]
+        RazorHTML["Razor Page HTML"]
+        API404["404 Not Found"]
+        ErrorPage["/Error page"]
+    end
+
+    Req --> EH
+    EH --> HSTS
+    HSTS --> HTTPS
+    HTTPS --> Static
+    Static --> Route
+    Route --> Auth
+    Auth --> Razor
+    Auth -.-> API
+
+    Razor --> RazorHTML
+    API --> API404
+    EH -.-> ErrorPage
+
+    style API fill:#ffcccc,stroke:#cc0000,stroke-dasharray:5 5
+    style API404 fill:#ffcccc,stroke:#cc0000
+    style Razor fill:#c8e6c9,stroke:#2e7d32
+    style RazorHTML fill:#c8e6c9,stroke:#2e7d32
+
+    note for API "MapControllers() is not called in<br/>Program.cs — all API routes return 404"
+    note for API404 "/api/Employee/* and /api/Report/*<br/>are unreachable at runtime"
+```

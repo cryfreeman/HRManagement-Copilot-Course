@@ -1,0 +1,41 @@
+# High-Level Architecture
+
+```mermaid
+graph TD
+    Browser["Browser"]
+    subgraph ASPNET["ASP.NET Core 9.0 Host"]
+        subgraph Razor["Razor Pages (mapped)"]
+            Home["Home / Index"]
+            EmpCRUD["Employee CRUD<br/>/Employees/*"]
+            Reports["Reports<br/>/Reports/*"]
+        end
+        subgraph API["API Controllers<br/>(NOT mapped)"]
+            EmpAPI["EmployeeController<br/>/api/Employee/*"]
+            RptAPI["ReportController<br/>/api/Report/*"]
+        end
+        subgraph Services["Service Layer"]
+            ESvc["EmployeeService<br/>CRUD + JSON file I/O"]
+            PSvc["PayrollService<br/>Stateless calc<br/>10% bonus, 20% tax"]
+            TSvc["TimeTrackingService<br/>Add + query by employeeId"]
+        end
+    end
+    subgraph Data["Data Store"]
+        EmpJSON["employees.json<br/>Data/employees.json"]
+        TimeJSON["timeEntries.json<br/>Data/timeEntries.json"]
+    end
+
+    Browser -->|GET/POST| Razor
+    Browser -.->|404 — unmapped| API
+    EmpCRUD --> ESvc
+    Home --> ESvc
+    Reports --> ESvc
+    Reports --> PSvc
+    Reports --> TSvc
+    ESvc -->|load / save| EmpJSON
+    TSvc -->|load / save| TimeJSON
+
+    style API fill:#ffcccc,stroke:#cc0000,stroke-dasharray: 5 5
+    style API404 fill:#ffcccc,stroke:#cc0000
+    style Razor fill:#c8e6c9,stroke:#2e7d32
+    style RazorPages fill:#c8e6c9,stroke:#2e7d32
+```

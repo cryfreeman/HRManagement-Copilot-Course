@@ -10,7 +10,7 @@ namespace HRManagement.Pages.Employees
 
         public CreateModel(EmployeeService employeeService)
         {
-            _employeeService = employeeService;
+            _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
         }
 
         [BindProperty]

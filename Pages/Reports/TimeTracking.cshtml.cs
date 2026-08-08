@@ -11,8 +11,8 @@ namespace HRManagement.Pages.Reports
 
         public TimeTrackingModel(TimeTrackingService timeTrackingService, EmployeeService employeeService)
         {
-            _timeTrackingService = timeTrackingService;
-            _employeeService = employeeService;
+            _timeTrackingService = timeTrackingService ?? throw new ArgumentNullException(nameof(timeTrackingService));
+            _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
         }
 
         public List<TimeEntry> TimeEntries { get; set; }

@@ -5,24 +5,24 @@ using HRManagement.Services;
 namespace HRManagement.Pages.Employees
 {
     public class DetailsModel : PageModel
-    {
+     {
         private readonly EmployeeService _employeeService;
 
         public DetailsModel(EmployeeService employeeService)
-        {
-            _employeeService = employeeService;
-        }
+         {
+             _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
+         }
 
         public Employee Employee { get; set; }
 
         public IActionResult OnGet(int id)
-        {
-            Employee = _employeeService.GetEmployee(id);
-            if (Employee == null)
-            {
+         {
+            if (!_employeeService.TryGetEmployee(id, out Employee? employee))
+              {
                 return NotFound();
-            }
+              }
+            Employee = employee;
             return Page();
-        }
-    }
+         }
+     }
 }

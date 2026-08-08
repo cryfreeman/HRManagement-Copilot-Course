@@ -1,69 +1,66 @@
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
-using HRManagement.Services; 
+using HRManagement.Services;
 
 namespace HRManagement.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
+     [ApiController]
+     [Route("api/[controller]")]
     public class EmployeeController : ControllerBase
-    {
+     {
         private readonly EmployeeService _employeeService;
 
         public EmployeeController(EmployeeService employeeService)
-        {
-            _employeeService = employeeService;
-        }
+         {
+             _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
+         }
 
-        [HttpGet]
+          [HttpGet]
         public IActionResult GetEmployees()
-        {
+         {
             return Ok(_employeeService.GetEmployees());
-        }
+         }
 
-        [HttpGet("{id}")]
+          [HttpGet("{id}")]
         public IActionResult GetEmployee(int id)
-        {
-            var employee = _employeeService.GetEmployee(id);
-            if (employee == null)
-            {
+         {
+            if (!_employeeService.TryGetEmployee(id, out var employee))
+              {
                 return NotFound();
-            }
+              }
             return Ok(employee);
-        }
+         }
 
-        [HttpPost]
+          [HttpPost]
         public IActionResult CreateEmployee(Employee employee)
-        {
-            _employeeService.AddEmployee(employee);
+         {
+             _employeeService.AddEmployee(employee);
             return CreatedAtAction(nameof(GetEmployee), new { id = employee.Id }, employee);
-        }
+         }
 
-        [HttpPut("{id}")]
+          [HttpPut("{id}")]
         public IActionResult UpdateEmployee(int id, Employee updatedEmployee)
-        {
-            var employee = _employeeService.GetEmployee(id);
-            if (employee == null)
-            {
+         {
+            if (!_employeeService.TryGetEmployee(id, out var employee))
+              {
                 return NotFound();
-            }
-            _employeeService.UpdateEmployee(updatedEmployee);
+              }
+             _employeeService.UpdateEmployee(updatedEmployee);
             return NoContent();
-        }
+         }
 
-        [HttpDelete("{id}")]
+          [HttpDelete("{id}")]
         public IActionResult DeleteEmployee(int id)
-        {
-            var employee = _employeeService.GetEmployee(id);
-            if (employee == null)
-            {
+         {
+            if (!_employeeService.TryGetEmployee(id, out var employee))
+              {
                 return NotFound();
-            }
-            _employeeService.DeleteEmployee(id);
+              }
+             _employeeService.DeleteEmployee(id);
             return NoContent();
-        }
-    }
+         }
+     }
 
 
 
@@ -71,61 +68,61 @@ namespace HRManagement.Controllers
     [ApiController]
     [Route("api/[controller]")]
     public class EmployeeController : ControllerBase
-    {
+     {
         // Make the employees list public and static
         public static List<Employee> employees = new List<Employee>();
 
-        [HttpGet]
+         [HttpGet]
         public IActionResult GetEmployees()
-        {
+         {
             return Ok(employees);
-        }
+         }
 
-        [HttpGet("{id}")]
+         [HttpGet("{id}")]
         public IActionResult GetEmployee(int id)
-        {
+         {
             var employee = employees.FirstOrDefault(e => e.Id == id);
             if (employee == null)
-            {
+             {
                 return NotFound();
-            }
+             }
             return Ok(employee);
-        }
+         }
 
-        [HttpPost]
+         [HttpPost]
         public IActionResult CreateEmployee(Employee employee)
-        {
+         {
             employee.Id = employees.Count + 1;
             employees.Add(employee);
             return CreatedAtAction(nameof(GetEmployee), new { id = employee.Id }, employee);
-        }
+         }
 
-        [HttpPut("{id}")]
+         [HttpPut("{id}")]
         public IActionResult UpdateEmployee(int id, Employee updatedEmployee)
-        {
+         {
             var employee = employees.FirstOrDefault(e => e.Id == id);
             if (employee == null)
-            {
+             {
                 return NotFound();
-            }
+             }
             employee.FirstName = updatedEmployee.FirstName;
             employee.LastName = updatedEmployee.LastName;
             employee.Position = updatedEmployee.Position;
             employee.Salary = updatedEmployee.Salary;
             return NoContent();
-        }
+         }
 
-        [HttpDelete("{id}")]
+         [HttpDelete("{id}")]
         public IActionResult DeleteEmployee(int id)
-        {
+         {
             var employee = employees.FirstOrDefault(e => e.Id == id);
             if (employee == null)
-            {
+             {
                 return NotFound();
-            }
+             }
             employees.Remove(employee);
             return NoContent();
-        }
-    }
+         }
+     }
     */
 }

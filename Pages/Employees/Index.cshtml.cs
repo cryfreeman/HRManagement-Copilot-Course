@@ -10,7 +10,7 @@ namespace HRManagement.Pages.Employees
 
         public IndexModel(EmployeeService employeeService)
         {
-            _employeeService = employeeService;
+            _employeeService = employeeService ?? throw new ArgumentNullException(nameof(employeeService));
             Employees = new List<Employee>(); // Initialize the property
         }
 

@@ -1,0 +1,35 @@
+# Domain Model
+
+```mermaid
+classDiagram
+    class Employee {
+        +int Id
+        +string FirstName [Required]
+        +string LastName
+        +string Position
+        +decimal Salary [Required]
+    }
+
+    class Payroll {
+        +int EmployeeId
+        +decimal BaseSalary
+        +decimal Bonus
+        +decimal Tax
+        +decimal NetSalary (computed)
+    }
+
+    class TimeEntry {
+        +int EmployeeId
+        +DateTime Date
+        +int HoursWorked
+    }
+
+    %% Relationships
+    Payroll "1" --> "1" Employee : references by EmployeeId
+    TimeEntry "many" --> "1" Employee : references by EmployeeId
+
+    %% Source references
+    note for Employee "Models/Employee.cs\n[Required] on Salary (line 9)"
+    note for Payroll "Models/Payroll.cs\nNetSalary = BaseSalary + Bonus - Tax (line 7)"
+    note for TimeEntry "Models/TimeEntry.cs"
+```

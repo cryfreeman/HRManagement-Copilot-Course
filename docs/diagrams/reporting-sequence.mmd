@@ -1,0 +1,46 @@
+# Reporting Sequence — Payroll Report
+
+Traces a GET to `/Reports/Payroll` from navigation through employee lookup, payroll calculation, and view rendering.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant V as Payroll.cshtml<br/>(Pages/Reports/Payroll.cshtml)
+    participant M as PayrollModel<br/>(Pages/Reports/Payroll.cshtml.cs)
+    participant ES as EmployeeService<br/>(Services/EmployeeService.cs)
+    participant PS as PayrollService<br/>(Services/PayrollService.cs)
+    participant F as employees.json<br/>(Data/employees.json)
+
+    rect rgba(200,220,255,0.3)
+        note over B,F: Step 1-2 — GET /Reports/Payroll (no employeeId)
+        B->>M: GET /Reports/Payroll
+        M->>ES: GetEmployees()
+        alt employees.json not yet loaded
+            ES->>F: ReadAllText (on construction, EmployeeService.cs:17-28)
+            F-->>ES: List<Employee>
+        end
+        ES-->>M: List<Employee>
+        M-->>V: render Payroll.cshtml<br/>(employee dropdown + form)
+        V-->>B: HTML page
+    end
+
+    rect rgba(200,255,220,0.3)
+        note over B,F: Step 3-8 — GET /Reports/Payroll?employeeId=N
+        B->>M: GET /Reports/Payroll?employeeId=1
+        M->>ES: GetEmployee(1)
+        alt Employee found
+            ES-->>M: Employee (e.g. John Doe)
+            M->>PS: CalculatePayroll(employee)
+            PS->>PS: BaseSalary = Salary (60000)
+            PS->>PS: Bonus = Salary * 0.1m (6000)
+            PS->>PS: Tax = Salary * 0.2m (12000)
+            PS-->>M: Payroll
+            M-->>V: render Payroll.cshtml<br/>(BaseSalary, Bonus, Tax, NetSalary)
+            V-->>B: HTML report
+        else Employee not found (null)
+            ES-->>M: null
+            M-->>V: render Payroll.cshtml<br/>("No payroll data available")
+            V-->>B: HTML page with message
+        end
+    end
+```
