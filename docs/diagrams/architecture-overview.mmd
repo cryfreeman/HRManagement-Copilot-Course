@@ -1,0 +1,70 @@
+graph TB
+	subgraph UI["UI Layer (Razor Pages)"]
+		IndexPage["Index.cshtml<br/>(Home Page)"]
+		EmployeePages["Employees/*<br/>(CRUD Pages)"]
+		ReportPages["Reports/*<br/>(Payroll, TimeTracking)"]
+	end
+
+	subgraph API["API Layer (Controllers)"]
+		EmployeeController["EmployeeController<br/>GET/POST/PUT/DELETE<br/>/api/employee"]
+		ReportController["ReportController<br/>GET /api/report/payroll/*<br/>GET /api/report/time/*"]
+	end
+
+	subgraph Services["Service Layer (Business Logic)"]
+		EmployeeService["EmployeeService<br/>CRUD Operations<br/>File I/O: employees.json"]
+		PayrollService["PayrollService<br/>Payroll Calculation<br/>Stateless"]
+		TimeTrackingService["TimeTrackingService<br/>Time Entry Queries<br/>File I/O: timeEntries.json"]
+	end
+
+	subgraph Models["Domain Layer (Models)"]
+		EmployeeModel["Employee<br/>Id, FirstName, LastName<br/>Position, Salary"]
+		PayrollModel["Payroll<br/>EmployeeId, BaseSalary<br/>Bonus, Tax, NetSalary"]
+		TimeEntryModel["TimeEntry<br/>EmployeeId, Date<br/>HoursWorked"]
+	end
+
+	subgraph Data["Persistence Layer<br/>(JSON Files)"]
+		EmployeeJSON["Data/employees.json<br/>Newtonsoft.Json"]
+		TimeTrackingJSON["Data/timeEntries.json<br/>Newtonsoft.Json"]
+	end
+
+	subgraph Config["Configuration<br/>(Program.cs)"]
+		DI["Dependency Injection<br/>AddSingleton: EmployeeService<br/>AddSingleton: PayrollService<br/>AddSingleton: TimeTrackingService"]
+		Routing["Routing Setup<br/>MapRazorPages ✅<br/>MapControllers ❌ MISSING"]
+	end
+
+	IndexPage --> EmployeePages
+	IndexPage --> ReportPages
+	EmployeePages --> EmployeeController
+	EmployeePages --> EmployeeService
+	ReportPages --> ReportController
+	ReportPages --> EmployeeService
+	ReportPages --> PayrollService
+	ReportPages --> TimeTrackingService
+
+	EmployeeController --> EmployeeService
+	ReportController --> EmployeeService
+	ReportController --> PayrollService
+	ReportController --> TimeTrackingService
+
+	EmployeeService --> EmployeeModel
+	PayrollService --> EmployeeModel
+	PayrollService --> PayrollModel
+	TimeTrackingService --> TimeEntryModel
+
+	EmployeeService --> EmployeeJSON
+	TimeTrackingService --> TimeTrackingJSON
+
+	Config --> DI
+	Config --> Routing
+
+	DI -.->|injects| EmployeeService
+	DI -.->|injects| PayrollService
+	DI -.->|injects| TimeTrackingService
+
+	classDef critical fill:#ff6b6b,stroke:#c92a2a,color:#fff
+	classDef working fill:#51cf66,stroke:#2b8a3e,color:#fff
+	classDef warning fill:#ffd43b,stroke:#f59f00,color:#000
+
+	class Routing critical
+	class EmployeePages,ReportPages working
+	class EmployeeController,ReportController warning

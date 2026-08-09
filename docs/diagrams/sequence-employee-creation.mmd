@@ -1,0 +1,69 @@
+sequenceDiagram
+	participant User as User (Browser)
+	participant UIForm as Create.cshtml<br/>(Lines 8-36)
+	participant UIModel as CreateModel.cshtml.cs<br/>OnPost (Lines 19-27)
+	participant APICtrl as EmployeeController.cs<br/>CreateEmployee (Lines 36-40)
+	participant Service as EmployeeService.cs<br/>AddEmployee (Lines 49-52)
+	participant FileIO as File I/O (System.IO)
+	participant JsonLib as Newtonsoft.Json
+
+	rect rgb(100, 200, 150)
+	Note over User,FileIO: RAZOR PAGE PATH (Confirmed Working ✅)
+	end
+
+	User->>UIForm: GET /Employees/Create
+	UIForm->>User: Render form with<br/>FirstName, LastName,<br/>Position, Salary fields<br/>(Lines 12-33)
+
+	User->>UIForm: Fill form & click Create
+	UIForm->>UIForm: Client validation<br/>Bootstrap JS (Lines 43-58)<br/>Checks required fields
+
+	User->>UIForm: Submit
+	UIForm->>UIModel: POST /Employees/Create<br/>Form-encoded data<br/>(Line 8: method=post)
+
+	UIModel->>UIModel: ModelState.IsValid check<br/>(Line 20)
+	alt Invalid
+		UIModel->>UIForm: return Page()
+		UIForm->>User: Display form with errors
+	end
+
+	UIModel->>Service: _employeeService.AddEmployee()<br/>(Line 25)
+
+	Service->>Service: ID Assignment<br/>employee.Id = employees.Count + 1<br/>(Line 50)<br/>⚠️ Risk: Collision if deleted
+
+	Service->>Service: Add to memory<br/>employees.Add(employee)<br/>(Line 51)<br/>List<Employee> (loaded at startup)
+
+	Service->>FileIO: SaveEmployeesToFile()<br/>(Line 52)
+
+	FileIO->>FileIO: Build file path<br/>Path.Combine(..., "Data", "employees.json")<br/>(Lines 33)
+
+	FileIO->>JsonLib: JsonConvert.SerializeObject()<br/>(Line 34)<br/>Formatting.Indented
+
+	JsonLib->>FileIO: JSON string<br/>[{"Id":6,"FirstName":"John",...}]
+
+	FileIO->>FileIO: File.WriteAllText()<br/>(Line 35)<br/>Synchronous write
+
+	FileIO-->>Service: File written
+
+	Service-->>UIModel: AddEmployee() complete
+
+	UIModel->>UIModel: Redirected<br/>RedirectToPage("Index")<br/>(Line 26)
+
+	UIModel-->>UIForm: HTTP 302 Redirect
+
+	UIForm->>UIForm: GET /Employees/Index
+
+	UIForm->>Service: _employeeService.GetEmployees()<br/>(Pages/Employees/Index.cshtml.cs Line 21)
+
+	Service-->>UIForm: employees List (from memory)
+
+	UIForm->>User: Display updated list<br/>with new employee
+
+	rect rgb(200, 100, 100)
+	Note over User,JsonLib: REST API PATH (Broken ❌ - 404)
+	end
+
+	User->>APICtrl: POST /api/employee (JSON)
+	Note over APICtrl: ❌ NEVER REACHED<br/>No MapControllers() in Program.cs<br/>See request-pipeline.mmd
+
+	APICtrl-->>User: ❌ 404 Not Found<br/>Route mapping missing
+

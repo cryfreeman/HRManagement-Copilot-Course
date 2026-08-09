@@ -1,0 +1,25 @@
+erDiagram
+	EMPLOYEE ||--o{ PAYROLL : "calculates"
+	EMPLOYEE ||--o{ TIMEENTRY : "has"
+
+	EMPLOYEE {
+		int Id PK "Primary Key"
+		string FirstName
+		string LastName
+		string Position
+		decimal Salary
+	}
+
+	PAYROLL {
+		int EmployeeId FK "Foreign Key to Employee.Id"
+		decimal BaseSalary "= Employee.Salary"
+		decimal Bonus "= Salary × 0.1 (10% hardcoded)"
+		decimal Tax "= Salary × 0.2 (20% hardcoded)"
+		decimal NetSalary "Computed: BaseSalary + Bonus - Tax"
+	}
+
+	TIMEENTRY {
+		int EmployeeId FK "Foreign Key to Employee.Id"
+		string Date "Work date"
+		int HoursWorked "Hours tracked"
+	}

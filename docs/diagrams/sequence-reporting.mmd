@@ -1,0 +1,79 @@
+sequenceDiagram
+	participant User as User
+	participant UIRouter as Razor Pages<br/>Routing
+	participant PayrollUI as Payroll.cshtml.cs<br/>OnGet (Lines 21-33)
+	participant TimeUI as TimeTracking.cshtml.cs<br/>OnGet (Lines 21-27)
+	participant APIRouter as API Routing<br/>(❌ Missing MapControllers)
+	participant ReportCtrl as ReportController.cs<br/>(Lines 21-39)
+	participant EmpService as EmployeeService.cs
+	participant PayrollService as PayrollService.cs<br/>(Lines 3-12)
+	participant TimeService as TimeTrackingService.cs<br/>(Lines 40-51)
+
+	rect rgb(100, 200, 150)
+	Note over User,PayrollUI: PAYROLL REPORT (Confirmed Working ✅)
+	end
+
+	User->>UIRouter: GET /Reports/Payroll
+	UIRouter->>PayrollUI: PayrollModel.OnGet(null)
+
+	PayrollUI->>EmpService: GetEmployees()<br/>(Line 23)
+	EmpService-->>PayrollUI: List<Employee>
+
+	PayrollUI->>PayrollUI: Populate dropdown<br/>(Payroll.cshtml Lines 15-24)
+	PayrollUI-->>User: Render form with dropdown
+
+	User->>PayrollUI: Select Employee ID & Submit
+	PayrollUI->>PayrollUI: OnGet(int? employeeId)<br/>employeeId = 3
+
+	PayrollUI->>EmpService: GetEmployee(3)<br/>(Line 28)
+	EmpService-->>PayrollUI: Employee object
+
+	alt Employee Found
+		PayrollUI->>PayrollService: CalculatePayroll(employee)<br/>(Line 30)
+		PayrollService->>PayrollService: BaseSalary = 50000<br/>Bonus = 50000 × 0.1 = 5000<br/>Tax = 50000 × 0.2 = 10000
+		PayrollService-->>PayrollUI: Payroll object
+
+		PayrollUI-->>User: Display payroll report<br/>(Payroll.cshtml Lines 36-40)
+	else Employee Not Found
+		PayrollUI-->>User: "No payroll data available"<br/>(Payroll.cshtml Line 42)
+	end
+
+	rect rgb(100, 150, 200)
+	Note over User,TimeUI: TIME TRACKING REPORT (Confirmed Working ✅)
+	end
+
+	User->>UIRouter: GET /Reports/TimeTracking
+	UIRouter->>TimeUI: TimeTrackingModel.OnGet(null)
+
+	TimeUI-->>User: Render form with<br/>Employee ID input<br/>(TimeTracking.cshtml Lines 9-16)
+
+	User->>TimeUI: Enter Employee ID & Submit
+	TimeUI->>TimeUI: OnGet(int? employeeId)<br/>employeeId = 3
+
+	TimeUI->>TimeService: GetTimeEntries(3)<br/>(Line 24)
+	TimeService->>TimeService: Load from memory<br/>(Data/timeEntries.json at startup)<br/>Filter where EmployeeId == 3<br/>(Lines 42-48)<br/>⚠️ Double iteration (Lines 50-57)
+	TimeService-->>TimeUI: List<TimeEntry>
+
+	alt Data Found
+		TimeUI-->>User: Display table<br/>(TimeTracking.cshtml Lines 20-32)
+	else No Data
+		TimeUI-->>User: "No time tracking data available"<br/>(TimeTracking.cshtml Line 41)
+	end
+
+	rect rgb(200, 100, 100)
+	Note over User,ReportCtrl: PAYROLL API (Broken ❌ - 404)
+	end
+
+	User->>APIRouter: GET /api/report/payroll/3
+	Note over APIRouter: ❌ NO ROUTE MAPPING<br/>app.MapControllers() missing<br/>(See request-pipeline.mmd)
+	APIRouter-->>User: ❌ 404 Not Found
+
+	rect rgb(200, 100, 100)
+	Note over User,ReportCtrl: TIME TRACKING API (Broken ❌ - 404)
+	end
+
+	User->>APIRouter: GET /api/report/time/3
+	Note over APIRouter: ❌ NO ROUTE MAPPING<br/>app.MapControllers() missing<br/>(See request-pipeline.mmd)
+	APIRouter-->>User: ❌ 404 Not Found
+
+	Note over ReportCtrl: ReportController is registered in DI<br/>but routes are never mapped<br/>(Code exists but unreachable)

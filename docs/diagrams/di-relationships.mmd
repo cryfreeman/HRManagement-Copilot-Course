@@ -1,0 +1,52 @@
+graph TB
+	subgraph Config["Program.cs (Lines 1-33)"]
+		ServiceReg["builder.Services.AddSingleton<EmployeeService><br/>builder.Services.AddSingleton<PayrollService><br/>builder.Services.AddSingleton<TimeTrackingService><br/>(Lines 11-13)"]
+		DIContainer["DI Container<br/>(IServiceProvider)"]
+	end
+
+	subgraph ConstructorInjection["Constructor Injection"]
+		EC["EmployeeController (Line 14)<br/>public EmployeeController<br/>(EmployeeService employeeService)"]
+		RC["ReportController (Lines 14-17)<br/>public ReportController<br/>(EmployeeService,<br/>PayrollService,<br/>TimeTrackingService)"]
+		PayrollPageModel["PayrollModel (Lines 12-15)<br/>public PayrollModel<br/>(PayrollService,<br/>EmployeeService)"]
+		TimeTrackingPageModel["TimeTrackingModel (Lines 12-15)<br/>public TimeTrackingModel<br/>(TimeTrackingService,<br/>EmployeeService)"]
+	end
+
+	subgraph Services["Registered Services<br/>(Singleton Scope)"]
+		ES["EmployeeService<br/>(EmployeeService.cs)<br/>Loaded on startup from<br/>Data/employees.json"]
+		PS["PayrollService<br/>(PayrollService.cs)<br/>Stateless calculator"]
+		TTS["TimeTrackingService<br/>(TimeTrackingService.cs)<br/>Loaded on startup from<br/>Data/timeEntries.json"]
+	end
+
+	subgraph FieldAssignment["Field Assignment in Constructors"]
+		ECField["_employeeService field<br/>(EmployeeController.cs Line 13)"]
+		RCFields["_employeeService,<br/>_payrollService,<br/>_timeTrackingService fields<br/>(ReportController.cs Lines 9-11)"]
+		PayrollFields["_payrollService,<br/>_employeeService fields<br/>(PayrollModel.cs Lines 9-10)"]
+		TimeTrackingFields["_timeTrackingService,<br/>_employeeService fields<br/>(TimeTrackingModel.cs Lines 9-10)"]
+	end
+
+	ServiceReg --> DIContainer
+	DIContainer -->|provides singleton instances| ES
+	DIContainer -->|provides singleton instances| PS
+	DIContainer -->|provides singleton instances| TTS
+
+	EC -->|requests dependency| DIContainer
+	RC -->|requests dependencies| DIContainer
+	PayrollPageModel -->|requests dependencies| DIContainer
+	TimeTrackingPageModel -->|requests dependencies| DIContainer
+
+	ES --> ECField
+	ES --> RCFields
+	ES --> PayrollFields
+	ES --> TimeTrackingFields
+
+	PS --> RCFields
+	PS --> PayrollFields
+
+	TTS --> RCFields
+	TTS --> TimeTrackingFields
+
+	classDef confirmed fill:#51cf66,stroke:#2b8a3e,color:#fff
+	classDef setup fill:#4c6ef5,stroke:#1c7ed6,color:#fff
+
+	class ES,PS,TTS confirmed
+	class ServiceReg,DIContainer,ConstructorInjection setup

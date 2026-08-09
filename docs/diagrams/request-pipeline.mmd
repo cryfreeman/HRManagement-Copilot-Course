@@ -1,0 +1,57 @@
+graph TD
+	Request["HTTP Request Arrives"]
+
+	Request --> UseHttpsRedirect["app.UseHttpsRedirection<br/>(Program.cs Line 23)"]
+	UseHttpsRedirect --> UseStaticFiles["app.UseStaticFiles<br/>(Program.cs Line 24)"]
+	UseStaticFiles --> UseRouting["app.UseRouting<br/>(Program.cs Line 26)<br/>Initialize routing system"]
+	UseRouting --> UseAuth["app.UseAuthorization<br/>(Program.cs Line 28)"]
+	UseAuth --> RouteResolution["Route Resolution<br/>(Program.cs Lines 30-31)"]
+
+	subgraph RouteMappings["Route Mappings (Incomplete Setup)"]
+		RazorPages["✅ app.MapRazorPages<br/>(Line 31)<br/>Routes:<br/>GET /Employees/Create<br/>GET /Employees/Index<br/>GET /Reports/Payroll<br/>GET /Reports/TimeTracking<br/>etc."]
+
+		ControllerMapping["❌ MISSING: app.MapControllers<br/>(Not called in Program.cs)<br/>Routes NOT registered:<br/>GET /api/employee<br/>GET /api/employee/{id}<br/>POST /api/employee<br/>PUT /api/employee/{id}<br/>DELETE /api/employee/{id}<br/>GET /api/report/payroll/{id}<br/>GET /api/report/time/{id}"]
+
+		Note["Controllers are registered in DI<br/>(builder.Services.AddControllers Line 10)<br/>but routes are never mapped<br/>to the routing system"]
+	end
+
+	RouteResolution --> PathDecision{"Request path<br/>analysis"}
+
+	PathDecision -->|/Employees/*<br/>/Reports/*| RazorPages
+	PathDecision -->|/api/*| ControllerMapping
+	PathDecision -->|other| StaticFiles
+
+	RazorPages --> RazorMatch{"Route<br/>match found?"}
+	RazorMatch -->|Yes| ExecuteRazor["Execute Razor Page Handler<br/>(OnGet, OnPost, etc.)"]
+	RazorMatch -->|No| NotFound404A["404 Not Found"]
+
+	ControllerMapping --> ControllerMatch{"Route<br/>match found?"}
+	ControllerMatch -->|Yes| ExecuteController["Execute Controller Action<br/>(❌ NEVER HAPPENS)<br/>All /api/* routes fail here"]
+	ControllerMatch -->|No| NotFound404B["404 Not Found<br/>(All API requests here)"]
+
+	StaticFiles --> StaticMatch{"Static file<br/>exists?"}
+	StaticMatch -->|Yes| ServeStatic["Serve static file"]
+	StaticMatch -->|No| NotFound404C["404 Not Found"]
+
+	ExecuteRazor --> ViewResponse["Render HTML<br/>(via View Engine)"]
+	ExecuteController --> JsonResponse["Return JSON<br/>(via JSON serializer)"]
+
+	ViewResponse --> HttpResponse["HTTP Response<br/>(200 OK)"]
+	JsonResponse --> HttpResponse
+
+	NotFound404A --> ErrorResponse["HTTP Response<br/>(404 Not Found)"]
+	NotFound404B --> ErrorResponse
+	NotFound404C --> ErrorResponse
+
+	HttpResponse --> ResponseSent["Response sent to client"]
+	ErrorResponse --> ResponseSent
+
+	classDef working fill:#51cf66,stroke:#2b8a3e,color:#fff
+	classDef critical fill:#ff6b6b,stroke:#c92a2a,color:#fff
+	classDef warning fill:#ffd43b,stroke:#f59f00,color:#000
+	classDef info fill:#4c6ef5,stroke:#1c7ed6,color:#fff
+
+	class RazorPages working
+	class ControllerMapping critical
+	class UseRouting UseAuth RouteResolution info
+	class PathDecision RazorMatch ControllerMatch StaticMatch warning
