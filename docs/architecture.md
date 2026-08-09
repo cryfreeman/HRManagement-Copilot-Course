@@ -114,8 +114,6 @@ graph TD
     TT --> TS
 ```
 
-![DI Relationships](diagrams/di-relationships.mmd)
-
 ## Sequence Diagrams
 
 - [Employee Creation Flow](diagrams/employee-create-sequence.mmd)
