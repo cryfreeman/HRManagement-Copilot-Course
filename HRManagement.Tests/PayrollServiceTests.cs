@@ -1,3 +1,4 @@
+using HRManagement.Models;
 using HRManagement.Services;
 using System;
 using Xunit;

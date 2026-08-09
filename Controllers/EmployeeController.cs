@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using HRManagement.Models;
 using System.Collections.Generic;
+using HRManagement.Models;
 using System.Linq;
+using HRManagement.Models;
 using HRManagement.Services;
+using HRManagement.Models;
 
 namespace HRManagement.Controllers
 {

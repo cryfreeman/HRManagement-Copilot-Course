@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using HRManagement.Models;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using HRManagement.Models;
 using HRManagement.Services;
+using HRManagement.Models;
 
 namespace HRManagement.Pages.Employees
 {

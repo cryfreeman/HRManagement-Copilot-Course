@@ -1,10 +1,10 @@
+using HRManagement.Data;
+using HRManagement.Models;
 using HRManagement.Services;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Reflection;
-using Newtonsoft.Json;
 using Xunit;
 
 namespace HRManagement.Tests
@@ -13,8 +13,27 @@ namespace HRManagement.Tests
     /// Tests for EmployeeService covering CRUD operations, ID generation,
     /// persistence boundaries, and edge cases.
     /// </summary>
-    public class EmployeeServiceTests
+    public class EmployeeServiceTests : IDisposable
     {
+        private readonly HrDbContext _context;
+        private readonly EmployeeService _service;
+
+        public EmployeeServiceTests()
+        {
+            var options = new DbContextOptionsBuilder<HrDbContext>()
+                .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+                .Options;
+
+            _context = new HrDbContext(options);
+            _service = new EmployeeService(_context);
+        }
+
+        public void Dispose()
+        {
+            _context.Database.EnsureDeleted();
+            _context.Dispose();
+        }
+
         #region ID Generation
 
         /// <summary>
@@ -23,10 +42,8 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_EmptyList_StartsAtOne()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var newEmployee = new Employee { FirstName = "A", LastName = "B", Position = "Dev", Salary = 50000 };
-            service.AddEmployee(newEmployee);
+            _service.AddEmployee(newEmployee);
 
             Assert.Equal(1, newEmployee.Id);
         }
@@ -45,23 +62,27 @@ namespace HRManagement.Tests
                 new Employee { Id = 4, FirstName = "D", LastName = "Four", Position = "Designer", Salary = 55000 }
             };
 
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            service.DeleteEmployee(2);
+            _service.DeleteEmployee(2);
             var newEmployee = new Employee { FirstName = "E", LastName = "Five", Position = "Intern", Salary = 30000 };
-            service.AddEmployee(newEmployee);
+            _service.AddEmployee(newEmployee);
 
             Assert.Equal(5, newEmployee.Id);
 
-            var allEmployees = service.GetEmployees();
+            var allEmployees = _service.GetEmployees();
             var duplicates = allEmployees.GroupBy(e => e.Id).Where(g => g.Count() > 1).ToList();
             Assert.Empty(duplicates);
 
-            Assert.Null(service.GetEmployee(2));
-            Assert.NotNull(service.GetEmployee(1));
-            Assert.NotNull(service.GetEmployee(3));
-            Assert.NotNull(service.GetEmployee(4));
-            Assert.NotNull(service.GetEmployee(5));
+            Assert.Null(_service.GetEmployee(2));
+            Assert.NotNull(_service.GetEmployee(1));
+            Assert.NotNull(_service.GetEmployee(3));
+            Assert.NotNull(_service.GetEmployee(4));
+            Assert.NotNull(_service.GetEmployee(5));
         }
 
         /// <summary>
@@ -77,12 +98,16 @@ namespace HRManagement.Tests
                 new Employee { Id = 3, FirstName = "C", LastName = "Three", Position = "PM", Salary = 60000 }
             };
 
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            service.DeleteEmployee(3);
+            _service.DeleteEmployee(3);
 
             var newEmployee = new Employee { FirstName = "D", LastName = "Four", Position = "Designer", Salary = 55000 };
-            service.AddEmployee(newEmployee);
+            _service.AddEmployee(newEmployee);
 
             Assert.Equal(4, newEmployee.Id);
         }
@@ -93,15 +118,13 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_SequentialAdds_GetIncrementingIds()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var emp1 = new Employee { FirstName = "A", LastName = "B", Position = "Dev", Salary = 50000 };
             var emp2 = new Employee { FirstName = "C", LastName = "D", Position = "QA", Salary = 45000 };
             var emp3 = new Employee { FirstName = "E", LastName = "F", Position = "PM", Salary = 60000 };
 
-            service.AddEmployee(emp1);
-            service.AddEmployee(emp2);
-            service.AddEmployee(emp3);
+            _service.AddEmployee(emp1);
+            _service.AddEmployee(emp2);
+            _service.AddEmployee(emp3);
 
             Assert.Equal(1, emp1.Id);
             Assert.Equal(2, emp2.Id);
@@ -122,9 +145,13 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
 
             Assert.NotNull(result);
             Assert.Equal("John", result.FirstName);
@@ -137,9 +164,7 @@ namespace HRManagement.Tests
         [Fact]
         public void GetEmployee_NotExisting_ReturnsNull()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
-            var result = service.GetEmployee(999);
+            var result = _service.GetEmployee(999);
 
             Assert.Null(result);
         }
@@ -154,9 +179,13 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            Assert.Null(service.GetEmployee(999));
+            Assert.Null(_service.GetEmployee(999));
         }
 
         /// <summary>
@@ -165,9 +194,7 @@ namespace HRManagement.Tests
         [Fact]
         public void GetEmployees_Empty_ReturnsEmptyList()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
-            var result = service.GetEmployees();
+            var result = _service.GetEmployees();
 
             Assert.NotNull(result);
             Assert.Empty(result);
@@ -184,29 +211,15 @@ namespace HRManagement.Tests
                 new Employee { Id = 1, FirstName = "A", LastName = "B", Position = "Dev", Salary = 50000 },
                 new Employee { Id = 2, FirstName = "C", LastName = "D", Position = "QA", Salary = 45000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            var result = service.GetEmployees();
+            var result = _service.GetEmployees();
 
             Assert.Equal(2, result.Count);
-        }
-
-        /// <summary>
-        /// If the internal list is somehow null, GetEmployees returns an empty list.
-        /// </summary>
-        [Fact]
-        public void GetEmployees_NullInternal_ReturnsEmptyList()
-        {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
-            // Force internal list to null via reflection
-            var employeesField = typeof(EmployeeService).GetField("employees", BindingFlags.NonPublic | BindingFlags.Instance);
-            employeesField!.SetValue(service, null);
-
-            var result = service.GetEmployees();
-
-            Assert.NotNull(result);
-            Assert.Empty(result);
         }
 
         #endregion
@@ -223,12 +236,16 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
             var updated = new Employee { Id = 1, FirstName = "Jane", LastName = "Smith", Position = "Manager", Salary = 80000 };
-            service.UpdateEmployee(updated);
+            _service.UpdateEmployee(updated);
 
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal("Jane", result.FirstName);
             Assert.Equal("Smith", result.LastName);
             Assert.Equal("Manager", result.Position);
@@ -245,12 +262,16 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
             var updated = new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 60000 };
-            service.UpdateEmployee(updated);
+            _service.UpdateEmployee(updated);
 
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal(60000m, result.Salary);
         }
 
@@ -264,13 +285,17 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
             var updated = new Employee { Id = 999, FirstName = "Nobody", LastName = "Here", Position = "Dev", Salary = 10000 };
-            service.UpdateEmployee(updated);
+            _service.UpdateEmployee(updated);
 
             // Original employee unchanged
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal("John", result.FirstName);
             Assert.Equal(50000m, result.Salary);
         }
@@ -291,14 +316,18 @@ namespace HRManagement.Tests
                 new Employee { Id = 2, FirstName = "C", LastName = "D", Position = "QA", Salary = 45000 },
                 new Employee { Id = 3, FirstName = "E", LastName = "F", Position = "PM", Salary = 60000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            service.DeleteEmployee(2);
+            _service.DeleteEmployee(2);
 
-            Assert.Null(service.GetEmployee(2));
-            Assert.NotNull(service.GetEmployee(1));
-            Assert.NotNull(service.GetEmployee(3));
-            Assert.Equal(2, service.GetEmployees().Count);
+            Assert.Null(_service.GetEmployee(2));
+            Assert.NotNull(_service.GetEmployee(1));
+            Assert.NotNull(_service.GetEmployee(3));
+            Assert.Equal(2, _service.GetEmployees().Count);
         }
 
         /// <summary>
@@ -311,12 +340,16 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "A", LastName = "B", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            service.DeleteEmployee(999);
+            _service.DeleteEmployee(999);
 
-            Assert.NotNull(service.GetEmployee(1));
-            Assert.Single(service.GetEmployees());
+            Assert.NotNull(_service.GetEmployee(1));
+            Assert.Single(_service.GetEmployees());
         }
 
         /// <summary>
@@ -329,11 +362,15 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "A", LastName = "B", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            service.DeleteEmployee(1);
+            _service.DeleteEmployee(1);
 
-            Assert.Empty(service.GetEmployees());
+            Assert.Empty(_service.GetEmployees());
         }
 
         #endregion
@@ -350,9 +387,13 @@ namespace HRManagement.Tests
             {
                 new Employee { Id = 1, FirstName = "John", LastName = "Doe", Position = "Dev", Salary = 50000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
-            bool result = service.TryGetEmployee(1, out var employee);
+            bool result = _service.TryGetEmployee(1, out var employee);
 
             Assert.True(result);
             Assert.NotNull(employee);
@@ -365,9 +406,7 @@ namespace HRManagement.Tests
         [Fact]
         public void TryGetEmployee_NotExisting_ReturnsFalse()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
-            bool result = service.TryGetEmployee(999, out var employee);
+            bool result = _service.TryGetEmployee(999, out var employee);
 
             Assert.False(result);
             Assert.Null(employee);
@@ -383,13 +422,11 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_NullFields_SavesAnyway()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var emp = new Employee { FirstName = null, LastName = null, Position = null, Salary = 50000 };
-            service.AddEmployee(emp);
+            _service.AddEmployee(emp);
 
             Assert.Equal(1, emp.Id);
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Null(result.FirstName);
             Assert.Null(result.LastName);
             Assert.Null(result.Position);
@@ -401,13 +438,11 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_NegativeSalary_SavesAnyway()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var emp = new Employee { FirstName = "Bad", LastName = "Salary", Position = "Dev", Salary = -1000 };
-            service.AddEmployee(emp);
+            _service.AddEmployee(emp);
 
             Assert.Equal(1, emp.Id);
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal(-1000m, result.Salary);
         }
 
@@ -417,13 +452,11 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_ZeroSalary_SavesAnyway()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var emp = new Employee { FirstName = "Volunteer", LastName = "Unpaid", Position = "Intern", Salary = 0 };
-            service.AddEmployee(emp);
+            _service.AddEmployee(emp);
 
             Assert.Equal(1, emp.Id);
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal(0m, result.Salary);
         }
 
@@ -433,13 +466,11 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_LargeSalary_SavesAnyway()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var emp = new Employee { FirstName = "Exec", LastName = "CEO", Position = "CEO", Salary = 999999999.99m };
-            service.AddEmployee(emp);
+            _service.AddEmployee(emp);
 
             Assert.Equal(1, emp.Id);
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal(999999999.99m, result.Salary);
         }
 
@@ -449,13 +480,11 @@ namespace HRManagement.Tests
         [Fact]
         public void AddEmployee_IncrementsSequenceFile()
         {
-            var service = CreateServiceWithSeed(new List<Employee>());
-
             var emp = new Employee { FirstName = "Seq", LastName = "Test", Position = "Dev", Salary = 50000 };
-            service.AddEmployee(emp);
+            _service.AddEmployee(emp);
 
             Assert.Equal(1, emp.Id);
-            var result = service.GetEmployee(1);
+            var result = _service.GetEmployee(1);
             Assert.Equal("Seq", result.FirstName);
         }
 
@@ -471,58 +500,27 @@ namespace HRManagement.Tests
                 new Employee { Id = 2, FirstName = "B", LastName = "Two", Position = "QA", Salary = 45000 },
                 new Employee { Id = 3, FirstName = "C", LastName = "Three", Position = "PM", Salary = 60000 }
             };
-            var service = CreateServiceWithSeed(seedData);
+            foreach (var emp in seedData)
+            {
+                _context.Employees.Add(emp);
+            }
+            _context.SaveChanges();
 
             // Delete 2, add -> gets 4
-            service.DeleteEmployee(2);
+            _service.DeleteEmployee(2);
             var emp4 = new Employee { FirstName = "Four", LastName = "A", Position = "Dev", Salary = 50000 };
-            service.AddEmployee(emp4);
+            _service.AddEmployee(emp4);
             Assert.Equal(4, emp4.Id);
 
             // Delete 4, add -> gets 5
-            service.DeleteEmployee(4);
+            _service.DeleteEmployee(4);
             var emp5 = new Employee { FirstName = "Five", LastName = "B", Position = "QA", Salary = 55000 };
-            service.AddEmployee(emp5);
+            _service.AddEmployee(emp5);
             Assert.Equal(5, emp5.Id);
 
             // Verify only IDs 1, 3, 5 exist
-            var all = service.GetEmployees().Select(e => e.Id).OrderBy(x => x).ToList();
+            var all = _service.GetEmployees().Select(e => e.Id).OrderBy(x => x).ToList();
             Assert.Equal(new[] { 1, 3, 5 }, all);
-        }
-
-        #endregion
-
-        #region Helper Methods
-
-        /// <summary>
-        /// Creates an EmployeeService and injects seed data via reflection,
-        /// bypassing the file-based constructor. Uses a temp directory.
-        /// </summary>
-        private static EmployeeService CreateServiceWithSeed(IEnumerable<Employee> seed)
-        {
-            var tempDir = Path.Combine(Path.GetTempPath(), "HRManagement.Tests." + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(tempDir);
-
-            var filePath = Path.Combine(tempDir, "employees.json");
-            File.WriteAllText(filePath, JsonConvert.SerializeObject(seed, Formatting.Indented));
-
-            var sequenceFilePath = Path.Combine(tempDir, "sequence.json");
-            var maxId = seed.Any() ? seed.Max(e => e.Id) : 0;
-            var sequence = new { NextId = maxId + 1 };
-            File.WriteAllText(sequenceFilePath, JsonConvert.SerializeObject(sequence, Formatting.Indented));
-
-            var service = new EmployeeService();
-
-            var dataDirField = typeof(EmployeeService).GetField("dataDir", BindingFlags.NonPublic | BindingFlags.Instance);
-            dataDirField!.SetValue(service, tempDir);
-
-            var employeesField = typeof(EmployeeService).GetField("employees", BindingFlags.NonPublic | BindingFlags.Instance);
-            employeesField!.SetValue(service, new List<Employee>(seed));
-
-            var nextSeqField = typeof(EmployeeService).GetField("nextSequenceId", BindingFlags.NonPublic | BindingFlags.Instance);
-            nextSeqField!.SetValue(service, maxId + 1);
-
-            return service;
         }
 
         #endregion

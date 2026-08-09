@@ -1,124 +1,58 @@
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using Newtonsoft.Json;
+using HRManagement.Data;
+using HRManagement.Models;
 
 namespace HRManagement.Services
 {
     public class EmployeeService
     {
-        private List<Employee> employees;
-        private readonly string dataDir;
-        private readonly string sequenceFilePath;
-        private int nextSequenceId;
+        private readonly HrDbContext _context;
 
-        public EmployeeService()
+        public EmployeeService(HrDbContext context)
         {
-            dataDir = Path.Combine(Directory.GetCurrentDirectory(), "Data");
-            sequenceFilePath = Path.Combine(dataDir, "sequence.json");
-            LoadEmployeesFromFile();
-            LoadOrReconcileSequence();
+            _context = context ?? throw new ArgumentNullException(nameof(context));
         }
 
-        private void LoadEmployeesFromFile()
+        public List<Employee> GetEmployees()
         {
-            string filePath = Path.Combine(dataDir, "employees.json");
-            if (File.Exists(filePath))
-            {
-                string json = File.ReadAllText(filePath);
-                employees = JsonConvert.DeserializeObject<List<Employee>>(json);
-            }
-            else
-            {
-                employees = new List<Employee>();
-            }
+            return _context.Employees.ToList();
         }
 
-        private void SaveEmployeesToFile()
+        public Employee? GetEmployee(int id)
         {
-            string json = JsonConvert.SerializeObject(employees, Formatting.Indented);
-            File.WriteAllText(Path.Combine(dataDir, "employees.json"), json);
-        }
-
-        private void LoadOrReconcileSequence()
-        {
-            if (File.Exists(sequenceFilePath))
-            {
-                string json = File.ReadAllText(sequenceFilePath);
-                var sequence = JsonConvert.DeserializeObject<SequenceFile>(json);
-                nextSequenceId = sequence?.NextId ?? 1;
-            }
-            else
-            {
-                // No sequence file yet — reconcile with existing data
-                nextSequenceId = employees.Any() ? employees.Max(e => e.Id) + 1 : 1;
-                SaveSequenceFile();
-            }
-        }
-
-        private void SaveSequenceFile()
-        {
-            var sequence = new SequenceFile { NextId = nextSequenceId };
-            string json = JsonConvert.SerializeObject(sequence, Formatting.Indented);
-            File.WriteAllText(sequenceFilePath, json);
-        }
-
-        public List<Employee>? GetEmployees()
-        {
-            return employees ?? new List<Employee>();
-        }
-
-        public bool TryGetEmployee(int id, out Employee? employee)
-        {
-            employee = GetEmployee(id);
-            return employee != null;
-        }
-
-        public Employee GetEmployee(int id)
-        {
-            return employees.FirstOrDefault(e => e.Id == id);
-        }
-
-        private void SaveChanges()
-        {
-            SaveEmployeesToFile();
-            SaveSequenceFile();
+            return _context.Employees.Find(id);
         }
 
         public void AddEmployee(Employee employee)
         {
-            employee.Id = nextSequenceId++;
-            employees.Add(employee);
-            SaveChanges();
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
+            _context.Employees.Add(employee);
+            _context.SaveChanges();
         }
 
         public void UpdateEmployee(Employee updatedEmployee)
         {
-            var employee = employees.FirstOrDefault(e => e.Id == updatedEmployee.Id);
-            if (employee != null)
-            {
-                employee.FirstName = updatedEmployee.FirstName;
-                employee.LastName = updatedEmployee.LastName;
-                employee.Position = updatedEmployee.Position;
-                employee.Salary = updatedEmployee.Salary;
-                SaveEmployeesToFile();
-            }
+            if (updatedEmployee == null) throw new ArgumentNullException(nameof(updatedEmployee));
+            var existing = _context.Employees.Find(updatedEmployee.Id);
+            if (existing == null) return;
+            existing.FirstName = updatedEmployee.FirstName;
+            existing.LastName = updatedEmployee.LastName;
+            existing.Position = updatedEmployee.Position;
+            existing.Salary = updatedEmployee.Salary;
+            _context.SaveChanges();
         }
 
         public void DeleteEmployee(int id)
         {
-            var employee = employees.FirstOrDefault(e => e.Id == id);
-            if (employee != null)
-            {
-                employees.Remove(employee);
-                SaveEmployeesToFile();
-            }
+            var employee = _context.Employees.Find(id);
+            if (employee == null) return;
+            _context.Employees.Remove(employee);
+            _context.SaveChanges();
         }
-    }
 
-    // Keeps track of the next available ID so that deleted IDs are never reused.
-    internal class SequenceFile
-    {
-        public int NextId { get; set; }
+        public bool TryGetEmployee(int id, out Employee? employee)
+        {
+            employee = _context.Employees.Find(id);
+            return employee != null;
+        }
     }
 }

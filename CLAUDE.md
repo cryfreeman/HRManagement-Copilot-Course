@@ -72,13 +72,3 @@ The `SequenceFile` pattern ensures unique IDs: a `sequence.json` file stores `Ne
 
 Tests use **xUnit** with reflection-based seed data injection into a temp directory, avoiding pollution of the real `Data/` folder. The `EmployeeServiceTests` class covers the sequence-ID regression scenarios (delete then create must not reuse IDs).
 
-## Data Files
-
-- `Data/employees.json` — employee records array
-- `Data/timeEntries.json` — time entry records array
-- `Data/sequence.json` — `{ "NextId": <int> }`, managed internally by `EmployeeService`
-
-## Dependencies
-
-- Newtonsoft.Json 13.0.3 — JSON serialization
-- Bootstrap 5.3.3 (libman) — frontend styling

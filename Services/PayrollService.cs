@@ -1,15 +1,20 @@
-public class PayrollService
+using HRManagement.Models;
+
+namespace HRManagement.Services
 {
-    public Payroll CalculatePayroll(Employee employee)
+    public class PayrollService
     {
-        if (employee == null) throw new ArgumentNullException(nameof(employee));
-        var payroll = new Payroll
+        public Payroll CalculatePayroll(Employee employee)
         {
-            EmployeeId = employee.Id,
-            BaseSalary = employee.Salary,
-            Bonus = employee.Salary * 0.1m, // 10% bonus
-            Tax = employee.Salary * 0.2m // 20% tax for now
-        };
-        return payroll;
+            if (employee == null) throw new ArgumentNullException(nameof(employee));
+            var payroll = new Payroll
+            {
+                EmployeeId = employee.Id,
+                BaseSalary = employee.Salary,
+                Bonus = employee.Salary * 0.1m, // 10% bonus
+                Tax = employee.Salary * 0.2m // 20% tax for now
+            };
+            return payroll;
+        }
     }
 }
